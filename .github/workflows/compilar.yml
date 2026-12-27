@@ -1,0 +1,46 @@
+name: Compilar e testar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Testes
+        run: |
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:exe /main:Testes /out:Testes.exe UltraIA.cs testes\Testes.cs
+          if ($LASTEXITCODE) { exit 1 }
+          .\Testes.exe
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Compilar
+        run: .\adicionar_icone.ps1
+
+      - name: Abrir e conferir que continua rodando sem gastar CPU
+        run: |
+          $p = Start-Process .\UltraIA_GodMode.exe -PassThru
+          $segunda = Start-Process .\UltraIA_GodMode.exe -PassThru
+          Start-Sleep 12
+          $p.Refresh()
+          if ($p.HasExited) { throw "O programa fechou sozinho." }
+          if (-not $segunda.HasExited) { throw "A segunda copia continuou aberta." }
+          "CPU usada em 12 s: $($p.CPU) s"
+          if ($p.CPU -gt 2) { throw "Gastou CPU demais." }
+          $p.Kill()
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UltraIA_GodMode
+          path: UltraIA_GodMode.exe

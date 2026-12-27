@@ -10,29 +10,38 @@
 
 Diferente de otimizadores genéricos que prometem resultados através da simples limpeza de arquivos temporários, o **UltraOptimizer** atua diretamente no *Scheduler* (Escalonador) do Windows, interagindo através de P/Invoke com as bibliotecas nativas `kernel32.dll`, `user32.dll` e `winmm.dll`.
 
-Para atestar sua credibilidade e eficiência, o sistema foi projetado para consumir **~0% de CPU**. Ele opera através de chamadas em *Thread.Sleep* (polling a cada 1500ms), garantindo que a própria ferramenta seja assíncrona e não gere nenhum *overhead* (peso) no sistema.
+O programa confere a janela em foco a cada 1,5 segundo e dorme no resto do tempo, então o consumo de CPU dele é próximo de zero.
 
 ### Principais Funcionalidades Técnicas
 
-1. **Timer Resolution Tuning (1ms)**  
-   O sistema operacional Windows utiliza uma resolução de interrupção (Timer Resolution) padrão de 15.6ms. A ferramenta utiliza a API Multimídia do Kernel (`timeBeginPeriod`) para forçar o sistema a trabalhar com uma resolução de **1 milissegundo**. Isso resulta em uma diminuição substancial do tempo de resposta da CPU a periféricos (mouses e teclados de alta precisão).
+1. **Foreground Priority (prioridade para o que está em foco)**  
+   Com `GetForegroundWindow`, o programa acompanha a janela em uso e dá a ela a prioridade `High`. Quando você troca de janela, a anterior volta à prioridade que tinha.
 
-2. **Foreground Priority Injection (Dynamic QoS)**  
-   Através da API `GetForegroundWindow`, o daemon rastreia a aplicação atualmente em foco pelo usuário. Ele injeta dinamicamente a classe de prioridade `High` no processo ativo, garantindo que o Escalonador do Windows priorize o tempo de CPU para a aplicação principal acima de processos de background.
+2. **Beast Mode (tela cheia)**  
+   Quando um jogo ou outro programa ocupa a tela inteira:
+   - **Núcleos:** os outros programas do usuário passam a rodar só na **CPU 0**, e os demais núcleos ficam para o que está em foco.
+   - **Prioridade:** esses programas vão para a classe `Idle`, que também baixa a prioridade de leitura e escrita em disco.
 
-3. **Core Isolation & Beast Mode (Heurística de Tela Cheia)**  
-   Quando uma aplicação (como um jogo ou software de renderização 3D) entra em estado de *Fullscreen*, o protocolo de contenção é ativado:
-   - **Restrição de Afinidade (Affinity Masking):** Processos não-críticos em segundo plano têm sua execução restrita obrigatoriamente à **CPU 0**. Isso evita a saturação do cache L3 do processador e libera 100% dos demais núcleos físicos exclusivamente para a aplicação em foco.
-   - **I/O Suppression:** A prioridade de memória e paginação desses processos secundários é rebaixada para `Idle`, mitigando interrupções bruscas de leitura no disco (SSD/HDD) que comumente causam o micro-stuttering.
+   A área de trabalho e as janelas maximizadas não ativam esse modo. Os processos do próprio Windows, incluindo o de áudio, ficam de fora.
 
-4. **Auto-Recovery Inteligente**  
-   Ao fechar ou minimizar a aplicação principal, a máscara de afinidade e as prioridades dos processos secundários são imediatamente restauradas para os padrões originais do Windows, preservando a estabilidade a longo prazo do sistema.
+3. **Auto-Recovery**  
+   Ao sair da tela cheia, cada programa volta à prioridade e aos núcleos que tinha antes.
+
+4. **Timer Resolution (1 ms)**  
+   O programa pede ao Windows uma resolução de timer de 1 ms com `timeBeginPeriod`. Até o Windows 10 1909, isso vale para o sistema inteiro. A partir do Windows 10 2004, o Windows aplica o pedido só ao programa que o fez, então os jogos não ganham nada com esse item.
+
+### Limites
+
+- Programas em segundo plano ficam bem mais lentos durante a tela cheia. Isso inclui chamadas de voz, gravação e downloads.
+- Programas abertos como administrador, e jogos com proteção contra trapaça, não deixam mudar a prioridade.
+- Se o UltraOptimizer for encerrado à força durante um jogo, os outros programas só voltam ao normal quando forem reabertos.
 
 ## 📂 Estrutura do Repositório
 
-- **`UltraIA_GodMode.exe`**: 👑 **(Release Principal)** A versão final compilada (`winexe`). Contém o Tuning de Latência, Isolamento Dinâmico de Núcleos e Foreground Tracking. Pronto para uso.
+- **`UltraIA_GodMode.exe`**: 👑 **(Release Principal)** A versão compilada (`winexe`), pronta para uso.
 - **`UltraIA.cs`**: O código-fonte principal (C#). Contém todo o mapeamento e lógica de chamadas nativas do Windows.
-- **`icone.ico` & `adicionar_icone.ps1`**: Assets visuais e o script de compilação automatizada utilizando o compilador `csc.exe` nativo do .NET Framework.
+- **`icone.ico` & `adicionar_icone.ps1`**: O ícone e o script que gera o `UltraIA_GodMode.exe` com o compilador `csc.exe` que já vem no Windows.
+- **`testes/Testes.cs`**: Testes que o GitHub roda num Windows a cada mudança.
 
 ## 🛠️ Instalação (Standalone)
 
@@ -40,4 +49,4 @@ A aplicação é distribuída como um executável *Standalone Windowless* (não 
 
 1. Pressione `Win + R` e digite `shell:startup`.
 2. Cole o arquivo **`UltraIA_GodMode.exe`** dentro da pasta.
-3. A otimização será executada de forma invisível em segundo plano (em nível de sistema) toda vez que o Sistema Operacional for iniciado.
+3. A otimização será executada de forma invisível em segundo plano toda vez que o Sistema Operacional for iniciado.

@@ -1,8 +1,8 @@
-$dir = "C:\Users\HP\.gemini\antigravity-ide\scratch\OtimizadorCPU"
-Set-Location $dir
+# Trabalha na pasta onde este script esta
+Set-Location $PSScriptRoot
 
 # Mata o processo se estiver rodando para permitir que o compilador substitua o .exe
-Stop-Process -Name "UltraOptimizer" -Force -ErrorAction SilentlyContinue
+Stop-Process -Name "UltraIA_GodMode", "UltraOptimizer" -Force -ErrorAction SilentlyContinue
 
 Add-Type -AssemblyName System.Drawing
 $bmp = New-Object System.Drawing.Bitmap 64, 64
@@ -19,9 +19,10 @@ $font = New-Object System.Drawing.Font "Impact", 22
 $g.DrawString("IA", $font, [System.Drawing.Brushes]::Cyan, 14, 14)
 
 $icon = [System.Drawing.Icon]::FromHandle($bmp.GetHicon())
-$fs = New-Object System.IO.FileStream "icone.ico", Create
+$fs = New-Object System.IO.FileStream (Join-Path $PSScriptRoot "icone.ico"), Create
 $icon.Save($fs)
 $fs.Close()
 
 # Compila
-& C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:winexe /win32icon:icone.ico /out:UltraOptimizer.exe UltraIA.cs
+& C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /codepage:65001 /target:winexe /win32icon:icone.ico /out:UltraIA_GodMode.exe UltraIA.cs
+exit $LASTEXITCODE
